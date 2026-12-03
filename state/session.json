@@ -1,7 +1,10 @@
 {
   "agent": "PHANTOM",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "session_id": null,
+  "platform": null,
+  "access_mode": null,
+  "hostname_entries": [],
   "target": {
     "ip": null,
     "hostname": null,
@@ -17,7 +20,8 @@
     "web_paths": [],
     "credentials": [],
     "vulnerabilities": [],
-    "exploits_tried": []
+    "exploits_tried": [],
+    "task_answers": []
   },
   "flags": {
     "user": null,

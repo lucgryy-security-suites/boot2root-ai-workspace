@@ -1,6 +1,6 @@
 # Target: MACHINE_NAME (IP_ADDRESS)
 
-> OS: UNKNOWN | Difficulty: UNKNOWN | Status: IN_PROGRESS
+> Platform: PLATFORM | OS: UNKNOWN | Difficulty: UNKNOWN | Status: IN_PROGRESS
 > Session: [SESSION_ID](../sessions/SESSION_ID.md)
 
 ---

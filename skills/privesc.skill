@@ -99,7 +99,13 @@ su phantom  # password: pwned123
 ```bash
 find / -name root.txt 2>/dev/null
 cat /root/root.txt
+
+# THM: flags are not always root.txt — search broadly and grep for THM{} format
+find / -iname '*flag*' 2>/dev/null
+grep -raE 'THM\{[^}]+\}' /root /home /var/www 2>/dev/null
 ```
+THM flags may live in web roots, app dirs, or DBs and follow the `THM{...}` format.
+Record task answers: `python3 tools/state.py answer <task> "<question>" "<value>"`.
 
 ---
 

@@ -1,26 +1,51 @@
 #!/bin/bash
-# HTB Agent Setup Script
-# Run once before starting a new machine
+# PHANTOM Agent Setup Script
+# Supports HTB boxes and THM rooms.
+# Usage: ./tools/setup.sh [TARGET_IP] [PLATFORM: HTB|THM] [MACHINE/ROOM_NAME]
+# Run once before starting a new machine/room.
 
 set -e
 
-echo "=== PHANTOM HTB Agent — Setup ==="
-
-# Check VPN
-if ip a show tun0 &>/dev/null; then
-    VPN_IP=$(ip a show tun0 | grep 'inet ' | awk '{print $2}' | cut -d/ -f1)
-    echo "[✓] HTB VPN connected: tun0 = $VPN_IP"
-else
-    echo "[✗] tun0 not found. Connect HTB VPN first:"
-    echo "    sudo openvpn your_htb_vpn.ovpn"
-    exit 1
-fi
+echo "=== PHANTOM Agent — Setup ==="
 
 # Get target IP
 if [ -z "$1" ]; then
     read -p "Target IP: " TARGET
 else
     TARGET=$1
+fi
+
+# Get platform
+PLATFORM=$2
+if [ -z "$PLATFORM" ]; then
+    read -p "Platform [HTB/THM] (default HTB): " PLATFORM
+fi
+PLATFORM=${PLATFORM:-HTB}
+PLATFORM=$(echo "$PLATFORM" | tr '[:lower:]' '[:upper:]')
+if [ "$PLATFORM" != "HTB" ] && [ "$PLATFORM" != "THM" ]; then
+    echo "[✗] Invalid platform: $PLATFORM (use HTB or THM)"
+    exit 1
+fi
+
+# Access mode + VPN check
+ACCESS_MODE="vpn"
+if [ "$PLATFORM" = "THM" ]; then
+    read -p "THM access [vpn/attackbox] (default vpn): " ACCESS_MODE
+    ACCESS_MODE=${ACCESS_MODE:-vpn}
+    ACCESS_MODE=$(echo "$ACCESS_MODE" | tr '[:lower:]' '[:upper:]' | tr '[:upper:]' '[:lower:]')
+fi
+
+VPN_IP=""
+if [ "$ACCESS_MODE" = "attackbox" ]; then
+    echo "[i] THM AttackBox mode — skipping tun0 check (AttackBox provides connectivity)."
+    VPN_IP=$(ip a show 2>/dev/null | grep 'inet ' | grep -v '127.0.0.1' | awk '{print $2}' | cut -d/ -f1 | head -1)
+elif ip a show tun0 &>/dev/null; then
+    VPN_IP=$(ip a show tun0 | grep 'inet ' | awk '{print $2}' | cut -d/ -f1)
+    echo "[✓] $PLATFORM VPN connected: tun0 = $VPN_IP"
+else
+    echo "[✗] tun0 not found. Connect $PLATFORM VPN first:"
+    echo "    sudo openvpn your_${PLATFORM,,}_vpn.ovpn"
+    exit 1
 fi
 
 # Validate IP format
@@ -36,9 +61,30 @@ else
     echo "[!] Target not responding to ping (may be filtered — continuing)"
 fi
 
-# Get machine name
-read -p "Machine name (for wiki): " MACHINE_NAME
+# Get machine/room name
+if [ -n "$3" ]; then
+    MACHINE_NAME=$3
+else
+    read -p "Machine name (HTB) / Room name (THM): " MACHINE_NAME
+fi
 MACHINE_NAME=${MACHINE_NAME:-"unknown_$(date +%s)"}
+
+# THM: offer to add a .thm hostname to /etc/hosts
+HOSTNAME_ENTRY=""
+if [ "$PLATFORM" = "THM" ]; then
+    THM_HOST="${MACHINE_NAME,,}.thm"
+    read -p "Add '$TARGET $THM_HOST' to /etc/hosts? [y/N]: " ADD_HOST
+    if [ "$ADD_HOST" = "y" ] || [ "$ADD_HOST" = "Y" ]; then
+        if grep -qE "[[:space:]]$THM_HOST(\$|[[:space:]])" /etc/hosts 2>/dev/null; then
+            echo "[i] $THM_HOST already in /etc/hosts — skipping."
+        elif echo "$TARGET $THM_HOST" | sudo tee -a /etc/hosts >/dev/null 2>&1; then
+            echo "[✓] Added to /etc/hosts: $TARGET $THM_HOST"
+            HOSTNAME_ENTRY="$THM_HOST"
+        else
+            echo "[!] Could not write /etc/hosts (no sudo?) — add manually: $TARGET $THM_HOST"
+        fi
+    fi
+fi
 
 # Generate session ID
 SESSION_ID="session_${MACHINE_NAME,,}_$(date +%Y%m%d_%H%M%S)"
@@ -60,11 +106,19 @@ echo ""
 # Create raw output directory for this session
 mkdir -p raw/$SESSION_ID
 
-# Create wiki pages from templates
-if [ ! -f "wiki/targets/${MACHINE_NAME}.md" ]; then
-    sed "s/MACHINE_NAME/$MACHINE_NAME/g; s/IP_ADDRESS/$TARGET/g; s/SESSION_ID/$SESSION_ID/g" \
-        wiki/targets/TEMPLATE.md > wiki/targets/${MACHINE_NAME}.md
-    echo "[✓] Created wiki/targets/${MACHINE_NAME}.md"
+# Create wiki pages from templates (THM rooms -> wiki/rooms, HTB boxes -> wiki/targets)
+if [ "$PLATFORM" = "THM" ]; then
+    mkdir -p wiki/rooms
+    TARGET_PAGE="wiki/rooms/${MACHINE_NAME}.md"
+    TEMPLATE_PAGE="wiki/rooms/TEMPLATE.md"
+else
+    TARGET_PAGE="wiki/targets/${MACHINE_NAME}.md"
+    TEMPLATE_PAGE="wiki/targets/TEMPLATE.md"
+fi
+if [ ! -f "$TARGET_PAGE" ]; then
+    sed "s/MACHINE_NAME/$MACHINE_NAME/g; s/IP_ADDRESS/$TARGET/g; s/SESSION_ID/$SESSION_ID/g; s/PLATFORM/$PLATFORM/g; s/ACCESS_MODE/$ACCESS_MODE/g; s/THM_HOSTNAME/${HOSTNAME_ENTRY:-none}/g" \
+        "$TEMPLATE_PAGE" > "$TARGET_PAGE"
+    echo "[✓] Created $TARGET_PAGE"
 fi
 
 if [ ! -f "wiki/sessions/${SESSION_ID}.md" ]; then
@@ -81,10 +135,17 @@ with open('state/session.json', 'r') as f:
     state = json.load(f)
 
 state['session_id'] = '$SESSION_ID'
+state['platform'] = '$PLATFORM'
+state['access_mode'] = '$ACCESS_MODE'
 state['target']['ip'] = '$TARGET'
 state['target']['hostname'] = '$MACHINE_NAME'
 state['phase'] = 'RECON'
 state['iteration'] = 1
+_host = '$HOSTNAME_ENTRY'
+if _host:
+    state.setdefault('hostname_entries', [])
+    if _host not in state['hostname_entries']:
+        state['hostname_entries'].append(_host)
 
 with open('state/session.json', 'w') as f:
     json.dump(state, f, indent=2)
@@ -94,12 +155,17 @@ PYEOF
 
 # Append to log
 echo "" >> wiki/log.md
-echo "## [$(date '+%Y-%m-%d %H:%M')] init | Session started: $MACHINE_NAME ($TARGET)" >> wiki/log.md
+echo "## [$(date '+%Y-%m-%d %H:%M')] init | [$PLATFORM] Session started: $MACHINE_NAME ($TARGET)" >> wiki/log.md
 
 echo ""
 echo "=== Ready to Hunt ==="
+echo "Platform: $PLATFORM${HOSTNAME_ENTRY:+ | Host: $HOSTNAME_ENTRY}"
 echo "Run in Claude Code: 'Look at CLAUDE.md and start Phase 1 recon on $TARGET'"
 echo ""
 echo "Quick start commands:"
 echo "  nmap -sV -sC -T4 --open $TARGET"
-echo "  export TARGET=$TARGET SESSION=$SESSION_ID"
+if [ -n "$HOSTNAME_ENTRY" ]; then
+    echo "  # THM: also enumerate the hostname (vhost routing):"
+    echo "  gobuster dir -u http://$HOSTNAME_ENTRY -w /usr/share/wordlists/dirb/common.txt"
+fi
+echo "  export TARGET=$TARGET SESSION=$SESSION_ID PLATFORM=$PLATFORM"

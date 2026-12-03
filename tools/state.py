@@ -44,6 +44,28 @@ def add_cred(service, username, password, source="unknown"):
     log(f"credential found: {service} {username}:{password} via {source}")
     print(f"[+] Credential added: {username}:{password} @ {service}")
 
+def set_platform(platform, access_mode=None):
+    valid = ["HTB", "THM"]
+    platform = platform.upper()
+    if platform not in valid:
+        print(f"[!] Invalid platform: {platform}. Valid: {valid}")
+        sys.exit(1)
+    s = load()
+    s["platform"] = platform
+    if access_mode:
+        s["access_mode"] = access_mode
+    save(s)
+    log(f"platform set: {platform}" + (f" ({access_mode})" if access_mode else ""))
+    print(f"[*] Platform: {platform}" + (f" via {access_mode}" if access_mode else ""))
+
+def add_answer(task, question, answer, source="manual"):
+    s = load()
+    entry = {"task": task, "question": question, "answer": answer, "source": source}
+    s["findings"].setdefault("task_answers", []).append(entry)
+    save(s)
+    log(f"THM answer: task {task} | {question} -> {answer}")
+    print(f"[+] Answer added: task {task} -> {answer}")
+
 def set_phase(phase):
     valid = ["IDLE", "RECON", "ENUM", "EXPLOIT", "POST_EXPLOIT", "PRIVESC", "COMPLETE"]
     if phase not in valid:
@@ -58,8 +80,9 @@ def set_phase(phase):
     print(f"[*] Phase: {old} → {phase}")
 
 def set_flag(flag_type, value):
+    # flag_type is any key (user/root for HTB; web/flag1/admin/... for THM)
     s = load()
-    s["flags"][flag_type] = value
+    s.setdefault("flags", {})[flag_type] = value
     save(s)
     log(f"FLAG CAPTURED [{flag_type.upper()}]: {value}")
     print(f"[!] FLAG [{flag_type.upper()}]: {value}")
@@ -80,15 +103,23 @@ def increment():
 
 def status():
     s = load()
+    platform = s.get("platform") or "UNSET"
+    access = s.get("access_mode")
     print(f"=== PHANTOM State ===")
+    print(f"Platform: {platform}" + (f" ({access})" if access else ""))
     print(f"Target:  {s['target']['ip']} ({s['target']['hostname']})")
     print(f"Phase:   {s['phase']}")
     print(f"Iteration: {s['iteration']}")
     print(f"Ports:   {len(s['findings']['open_ports'])}")
     print(f"Creds:   {len(s['findings']['credentials'])}")
     print(f"Vulns:   {len(s['findings']['vulnerabilities'])}")
-    print(f"User:    {s['flags']['user'] or 'NOT CAPTURED'}")
-    print(f"Root:    {s['flags']['root'] or 'NOT CAPTURED'}")
+    print(f"Answers: {len(s['findings'].get('task_answers', []))}")
+    flags = s.get("flags", {})
+    if flags:
+        for k, v in flags.items():
+            print(f"{k.capitalize()+':':<9}{v or 'NOT CAPTURED'}")
+    else:
+        print("Flags:   NOT CAPTURED")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
@@ -99,10 +130,14 @@ if __name__ == "__main__":
     
     if cmd == "status":
         status()
+    elif cmd == "platform":
+        set_platform(sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
     elif cmd == "phase":
         set_phase(sys.argv[2])
     elif cmd == "flag":
         set_flag(sys.argv[2], sys.argv[3])
+    elif cmd == "answer":
+        add_answer(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else "manual")
     elif cmd == "port":
         add_port(sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5] if len(sys.argv) > 5 else "unknown")
     elif cmd == "cred":
@@ -116,4 +151,4 @@ if __name__ == "__main__":
         print(f"[*] Iteration: {n}")
     else:
         print(f"Unknown command: {cmd}")
-        print("Commands: status, phase, flag, port, cred, vuln, log, iter")
+        print("Commands: status, platform, phase, flag, answer, port, cred, vuln, log, iter")

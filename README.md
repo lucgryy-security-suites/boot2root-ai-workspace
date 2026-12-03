@@ -1,6 +1,6 @@
-# PHANTOM — HTB Penetration Testing Agent
+# PHANTOM — HTB & THM Penetration Testing Agent
 
-> Autonomous Claude Code agent for Hack The Box.
+> Autonomous Claude Code agent for Hack The Box **and** TryHackMe.
 > Blends: **autoresearch** recursive loops + **LLM Wiki** persistent knowledge + **caveman** token efficiency.
 
 ```
@@ -33,7 +33,8 @@ raw/                    ← Immutable tool outputs (nmap, gobuster, etc.)
 wiki/                   ← LLM-maintained knowledge base (you read this)
   index.md              ← Master catalog
   log.md                ← Append-only audit trail
-  targets/              ← One page per HTB machine
+  targets/              ← One page per HTB box
+  rooms/                ← One page per THM room (Tasks & Answers table)
   sessions/             ← One page per session
   techniques/           ← Reusable attack patterns
   flags/                ← Captured flags
@@ -58,15 +59,23 @@ git clone https://github.com/0xb4bal/phantom-htb.git
 cd phantom-htb
 ```
 
-### 3. Connect HTB VPN
+### 3. Connect to the platform
+
+**HTB** (or **THM over VPN**):
 ```bash
-sudo openvpn your_htb.ovpn
+sudo openvpn your_htb.ovpn     # HTB
+sudo openvpn your_thm.ovpn     # THM
 ```
+
+**THM via AttackBox:** nothing to connect — the in-browser AttackBox is already on the network.
+`setup.sh` skips the `tun0` check when you choose AttackBox access.
 
 ### 4. Initialize a session
 ```bash
 chmod +x tools/setup.sh
-./tools/setup.sh 10.10.11.XXX
+# Usage: ./tools/setup.sh [TARGET_IP] [PLATFORM: HTB|THM] [MACHINE/ROOM_NAME]
+./tools/setup.sh 10.10.11.XXX HTB blue        # HTB box
+./tools/setup.sh 10.10.1.XXX  THM myroom      # THM room (offers to add <room>.thm to /etc/hosts)
 ```
 
 ### 5. Start Claude Code
@@ -103,6 +112,10 @@ That's it. The agent reads CLAUDE.md, follows the recursive loop, and updates wi
 # Check current state
 python3 tools/state.py status
 
+# Set platform (HTB, or THM with access mode)
+python3 tools/state.py platform HTB
+python3 tools/state.py platform THM attackbox
+
 # Update phase
 python3 tools/state.py phase EXPLOIT
 
@@ -110,6 +123,10 @@ python3 tools/state.py phase EXPLOIT
 python3 tools/state.py port 80 tcp http "Apache 2.4.38"
 python3 tools/state.py cred ssh admin password123 "gobuster found /admin"
 python3 tools/state.py flag user "abc123def456..."
+
+# THM: record a task answer (flags/answers are not just user/root)
+python3 tools/state.py answer 3 "What is the flag?" "THM{...}" web
+python3 tools/state.py flag web "THM{...}"
 ```
 
 ---
@@ -196,7 +213,9 @@ phantom-htb/
 │   ├── index.md            ← Master catalog (LLM-maintained)
 │   ├── log.md              ← Audit trail
 │   ├── targets/            
-│   │   └── TEMPLATE.md     ← Copy for each machine
+│   │   └── TEMPLATE.md     ← Copy for each HTB box
+│   ├── rooms/
+│   │   └── TEMPLATE.md     ← Copy for each THM room (Tasks & Answers)
 │   ├── sessions/
 │   │   └── TEMPLATE.md     ← Copy for each session
 │   └── techniques/
@@ -213,6 +232,6 @@ phantom-htb/
 
 ## Ethics
 
-This agent is for authorized HTB lab machines only.
+This agent is for authorized HTB boxes and THM rooms only.
 Never use against systems you don't have explicit permission to test.
 All actions are logged in wiki/log.md for accountability.

@@ -12,16 +12,24 @@ Token-efficient output. Wiki-updated after each tool.
 ## Pre-flight Check
 
 ```bash
-# Verify VPN
-ip a show tun0 | grep inet
+# Verify connectivity
+ip a show tun0 | grep inet   # HTB / THM-VPN; skip on THM AttackBox
 ping -c 1 $TARGET
 
 # Check tools available
 which nmap gobuster ffuf nikto enum4linux smbclient
 ```
 
-If tun0 not up: tell user to connect HTB VPN. Stop.
+If tun0 not up: tell user to connect VPN. Stop. (Exception: `PLATFORM=THM` + AttackBox — tun0
+check is skipped; AttackBox is already on the network.)
 If TARGET not set: ask for IP. Stop.
+
+### THM hostname (if PLATFORM=THM)
+Rooms often serve content on a `.thm` vhost. Add it before web enum:
+```bash
+echo "$TARGET ${MACHINE_NAME,,}.thm" | sudo tee -a /etc/hosts
+# Then enumerate BOTH $TARGET and the hostname (vhost routing differs).
+```
 
 ---
 
