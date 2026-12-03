@@ -17,7 +17,8 @@ ip a show tun0 | grep inet   # HTB / THM-VPN; skip on THM AttackBox
 ping -c 1 $TARGET
 
 # Check tools available
-which nmap gobuster ffuf nikto enum4linux smbclient
+which nmap dirsearch ffuf nikto smbclient
+# (dirsearch/sqlmap live in the ~/pyenv venv; ffuf in ~/go/bin — ensure both are on PATH)
 ```
 
 If tun0 not up: tell user to connect VPN. Stop. (Exception: `PLATFORM=THM` + AttackBox — tun0
@@ -58,8 +59,9 @@ For each open port found in Step 1:
 
 ### HTTP/HTTPS (80, 443, 8080, 8443)
 ```bash
-gobuster dir -u http://$TARGET -w /usr/share/wordlists/dirb/common.txt \
-  -o raw/${SESSION}_gobuster.txt -t 50 --no-error
+dirsearch -u http://$TARGET -t 50 -o raw/${SESSION}_dirsearch.txt
+# dirsearch ships its own wordlist; add -w <list> to override. For vhost/param
+# fuzzing use ffuf: ffuf -u http://$TARGET/FUZZ -w /usr/share/wordlists/dirb/common.txt
 curl -s -I http://$TARGET   # grab headers
 nikto -h http://$TARGET -o raw/${SESSION}_nikto.txt
 ```

@@ -67,7 +67,7 @@ LOOP:
 - Fast scan: `nmap -sV -sC -T4 --open TARGET`
 - Full scan: `nmap -p- -T4 TARGET`
 - UDP scan (if needed): `nmap -sU --top-ports 100 TARGET`
-- Web: `gobuster dir -u http://TARGET -w /usr/share/wordlists/dirb/common.txt`
+- Web: `dirsearch -u http://TARGET` (ffuf for vhost/param fuzzing)
 - Record all open ports in `wiki/targets/TARGET.md`
 
 ### Phase 2: Enumeration

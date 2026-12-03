@@ -166,6 +166,6 @@ echo "Quick start commands:"
 echo "  nmap -sV -sC -T4 --open $TARGET"
 if [ -n "$HOSTNAME_ENTRY" ]; then
     echo "  # THM: also enumerate the hostname (vhost routing):"
-    echo "  gobuster dir -u http://$HOSTNAME_ENTRY -w /usr/share/wordlists/dirb/common.txt"
+    echo "  dirsearch -u http://$HOSTNAME_ENTRY"
 fi
 echo "  export TARGET=$TARGET SESSION=$SESSION_ID PLATFORM=$PLATFORM"
