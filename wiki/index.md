@@ -5,11 +5,19 @@
 
 ---
 
-## Targets
+## Targets (HTB boxes)
 
-| Page | Machine | OS | Difficulty | Status |
-|------|---------|-----|------------|--------|
-| [Example](targets/example.md) | Example | Linux | Easy | Template |
+| Page | Machine | Platform | OS | Difficulty | Status |
+|------|---------|----------|-----|------------|--------|
+| [Example](targets/example.md) | Example | HTB | Linux | Easy | Template |
+
+---
+
+## Rooms (THM)
+
+| Page | Room | Platform | OS | Difficulty | Status |
+|------|------|----------|-----|------------|--------|
+| — | — | THM | — | — | — |
 
 ---
 

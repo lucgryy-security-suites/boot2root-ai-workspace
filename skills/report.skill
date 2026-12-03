@@ -15,10 +15,11 @@ Files report back into wiki (queries compound as wiki pages).
 ```markdown
 # Penetration Test Report: MACHINE_NAME
 
-**Date:** YYYY-MM-DD  
-**Tester:** PHANTOM (Claude Code HTB Agent)  
-**Target:** IP_ADDRESS  
-**Difficulty:** EASY/MED/HARD  
+**Date:** YYYY-MM-DD
+**Tester:** PHANTOM (Claude Code HTB/THM Agent)
+**Platform:** HTB / THM
+**Target:** IP_ADDRESS (hostname.thm if THM)
+**Difficulty:** EASY/MED/HARD
 **Result:** USER ✓ | ROOT ✓
 
 ---
@@ -59,6 +60,15 @@ Initial access via INITIAL_VECTOR. Privilege escalation via PRIVESC_VECTOR.
 |------|-------|----------|
 | User | `HASH` | /home/USER/user.txt |
 | Root | `HASH` | /root/root.txt |
+
+## Task Answers (THM only)
+
+Omit this section for HTB boxes. For THM rooms, list each solved task.
+
+| Task | Question | Answer |
+|------|----------|--------|
+| 1 | What is ... | `answer` |
+| 2 | ... | `THM{...}` |
 
 ---
 
