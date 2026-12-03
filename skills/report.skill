@@ -77,7 +77,7 @@ Omit this section for HTB boxes. For THM rooms, list each solved task.
 | Tool | Purpose | Command |
 |------|---------|---------|
 | nmap | Port scan | `nmap -sV -sC -T4 TARGET` |
-| gobuster | Web enum | `gobuster dir ...` |
+| dirsearch | Web enum | `dirsearch -u http://... ` |
 | ... | ... | ... |
 
 ---
