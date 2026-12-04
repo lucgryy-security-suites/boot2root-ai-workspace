@@ -17,7 +17,7 @@ ip a show tun0 | grep inet   # HTB / THM-VPN; skip on THM AttackBox
 ping -c 1 $TARGET            # no reply is OK: many boxes block ping, scans use -Pn
 
 # Check tools available
-which nmap gobuster ffuf nikto enum4linux smbclient
+which nmap dirsearch ffuf nikto enum4linux smbclient
 
 # nmap runs under sudo. Bash tool cannot type a password:
 sudo -n true && echo "sudo OK"
@@ -77,10 +77,10 @@ For each open port found in Step 2:
 
 ### HTTP/HTTPS (80, 443, 8080, 8443)
 ```bash
-gobuster dir -u http://$TARGET -w /usr/share/wordlists/dirb/common.txt \
-  -o raw/${SESSION}_gobuster.txt -t 50 --no-error
+dirsearch -u http://$TARGET -o raw/${SESSION}_dirsearch.txt --format plain
 curl -s -I http://$TARGET   # grab headers
 nikto -h http://$TARGET -o raw/${SESSION}_nikto.txt
+# Deeper web method: wiki/techniques/web-enum.md
 ```
 
 ### SMB (445, 139)
