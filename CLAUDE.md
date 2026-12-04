@@ -64,9 +64,15 @@ LOOP:
   - Room page lives in `wiki/rooms/<name>.md` (has a Tasks & Answers table).
 
 ### Phase 1: Recon
-- Fast scan: `nmap -sV -sC -T4 --open TARGET`
-- Full scan: `nmap -p- -T4 TARGET`
-- UDP scan (if needed): `nmap -sU --top-ports 100 TARGET`
+- Two-stage TCP scan: `./tools/scan.sh TARGET` runs both stages, saves to `raw/`, records ports in state
+  - Stage 1, all ports: `sudo nmap -p- -Pn --open --min-rate 5000 -oA raw/${SESSION}_nmap_allports TARGET`
+  - Pull open ports: `ports=$(grep -oP '\d+(?=/open/tcp)' raw/${SESSION}_nmap_allports.gnmap | sort -un | paste -sd,)`
+  - Stage 2, open ports only: `sudo nmap -sV -sC -Pn -p"$ports" -oA raw/${SESSION}_nmap_services TARGET`
+- Scan rules:
+  - `-Pn` on every scan. Boxes often block ping; without it nmap calls host down and skips it.
+  - `sudo` on every scan. Root = SYN scan. No root → slower, noisier connect scan.
+  - `--min-rate` 3000–5000. Higher drops packets over VPN → missed ports. Result thin → re-run at 2000.
+- UDP scan (if needed): `sudo nmap -sU --top-ports 100 -Pn TARGET`
 - Web: `gobuster dir -u http://TARGET -w /usr/share/wordlists/dirb/common.txt`
 - Record all open ports in `wiki/targets/TARGET.md`
 
@@ -202,7 +208,7 @@ state/              ← agent runtime state
   session.json      ← current target, phase, findings
 tools/              ← helper scripts
   setup.sh          ← VPN + environment check
-  scan.sh           ← nmap wrapper
+  scan.sh           ← two-stage nmap wrapper (-p- sweep → -sV -sC on open ports)
   enum.sh           ← enumeration dispatcher
 raw/                ← immutable tool outputs (never modified)
 ```

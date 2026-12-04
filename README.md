@@ -219,11 +219,13 @@ phantom-htb/
 │   ├── sessions/
 │   │   └── TEMPLATE.md     ← Copy for each session
 │   └── techniques/
+│       ├── port-scanning.md
 │       └── privesc-linux.md
 ├── state/
 │   └── session.json        ← Runtime state
 ├── tools/
 │   ├── setup.sh            ← Initialize session
+│   ├── scan.sh             ← Two-stage nmap (-p- sweep → -sV -sC on open ports)
 │   └── state.py            ← State manager CLI
 └── raw/                    ← Tool outputs go here
 ```

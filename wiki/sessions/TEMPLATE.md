@@ -18,14 +18,16 @@
 2. SSH exposed → version-based vuln or weak creds [MED]
 3. SMB exposed → anonymous share or EternalBlue [LOW]
 
-**Plan:** Initial nmap scan.
+**Plan:** Two-stage nmap: all-port sweep, then service scan on open ports only.
 
 **Command:**
 ```bash
-nmap -sV -sC -T4 --open TARGET
+./tools/scan.sh TARGET
+# Stage 1: sudo nmap -p- -Pn --open --min-rate 5000 -oA raw/SESSION_ID_nmap_allports TARGET
+# Stage 2: sudo nmap -sV -sC -Pn -p<open ports> -oA raw/SESSION_ID_nmap_services TARGET
 ```
 
-**Raw Output:** → `../../raw/SESSION_ID_nmap_01.txt`
+**Raw Output:** → `../../raw/SESSION_ID_nmap_allports.*`, `../../raw/SESSION_ID_nmap_services.*`
 
 **Result:** _Pending_
 
