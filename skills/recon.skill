@@ -14,15 +14,19 @@ Token-efficient output. Wiki-updated after each tool.
 ```bash
 # Verify connectivity
 ip a show tun0 | grep inet   # HTB / THM-VPN; skip on THM AttackBox
-ping -c 1 $TARGET
+ping -c 1 $TARGET            # no reply is OK: many boxes block ping, scans use -Pn
 
 # Check tools available
 which nmap gobuster ffuf nikto enum4linux smbclient
+
+# nmap runs under sudo. Bash tool cannot type a password:
+sudo -n true && echo "sudo OK"
 ```
 
 If tun0 not up: tell user to connect VPN. Stop. (Exception: `PLATFORM=THM` + AttackBox — tun0
 check is skipped; AttackBox is already on the network.)
 If TARGET not set: ask for IP. Stop.
+If `sudo -n true` fails (and not root): tell user to run `! sudo -v`. Stop until done.
 
 ### THM hostname (if PLATFORM=THM)
 Rooms often serve content on a `.thm` vhost. Add it before web enum:
@@ -33,28 +37,43 @@ echo "$TARGET ${MACHINE_NAME,,}.thm" | sudo tee -a /etc/hosts
 
 ---
 
-## Step 1: Fast Scan
+## Steps 1–2 in one command
 
 ```bash
-nmap -sV -sC -T4 --open -oN raw/${SESSION}_nmap_fast.txt $TARGET
+./tools/scan.sh $TARGET              # slower: RATE=2000 ./tools/scan.sh $TARGET
 ```
 
-Parse output:
+Runs Step 1 + Step 2 below, saves `raw/${SESSION}_nmap_{allports,services}.{nmap,gnmap,xml}`,
+records each open port via `state.py port`. Manual equivalent below.
+
+## Step 1: All-Port Sweep
+
+```bash
+sudo nmap -p- -Pn --open --min-rate 5000 -oA raw/${SESSION}_nmap_allports $TARGET
+ports=$(grep -oP '\d+(?=/open/tcp)' raw/${SESSION}_nmap_allports.gnmap | sort -un | paste -sd,)
+```
+
+Rules:
+- `-Pn` always. Box may block ping; without it nmap calls host down and skips it.
+- `sudo` always. Root = SYN scan. No root → slower, noisier connect scan.
+- `--min-rate` 3000–5000. Higher drops packets over VPN → missed ports.
+  No ports, or result looks thin → re-run at `--min-rate 2000` before trusting it.
+
+## Step 2: Service Scan on Open Ports
+
+```bash
+sudo nmap -sV -sC -Pn -p"$ports" -oA raw/${SESSION}_nmap_services $TARGET
+```
+
+Parse `raw/${SESSION}_nmap_services.nmap`:
 - Extract: open ports, services, versions, scripts output
 - Write to: `wiki/targets/${TARGET_NAME}.md` → Open Ports table
-- Log: `wiki/log.md` → `## [TIMESTAMP] recon | nmap fast scan`
-
-## Step 2: Full Port Scan (background)
-
-```bash
-nmap -p- -T4 --min-rate 5000 -oN raw/${SESSION}_nmap_full.txt $TARGET &
-```
-
-Run in background. Continue to Step 3 while this runs.
+- State: `python3 tools/state.py port <port> tcp <service> "<version>"` (scan.sh does this already)
+- Log: `wiki/log.md` → `## [TIMESTAMP] recon | nmap two-stage scan`
 
 ## Step 3: Service-Specific Enum
 
-For each open port found in Step 1:
+For each open port found in Step 2:
 
 ### HTTP/HTTPS (80, 443, 8080, 8443)
 ```bash
@@ -68,24 +87,24 @@ nikto -h http://$TARGET -o raw/${SESSION}_nikto.txt
 ```bash
 enum4linux -a $TARGET | tee raw/${SESSION}_enum4linux.txt
 smbclient -L \\$TARGET -N
-nmap --script smb-vuln* -p 445 $TARGET
+sudo nmap -Pn --script 'smb-vuln*' -p 445 $TARGET
 ```
 
 ### FTP (21)
 ```bash
 ftp $TARGET  # try anonymous:anonymous
-nmap --script ftp-anon,ftp-bounce -p 21 $TARGET
+sudo nmap -Pn --script ftp-anon,ftp-bounce -p 21 $TARGET
 ```
 
 ### SSH (22)
 ```bash
-nmap --script ssh-auth-methods,ssh-hostkey -p 22 $TARGET
+sudo nmap -Pn --script ssh-auth-methods,ssh-hostkey -p 22 $TARGET
 # Note version for CVE lookup
 ```
 
 ### SMTP (25, 587)
 ```bash
-nmap --script smtp-enum-users,smtp-commands -p 25 $TARGET
+sudo nmap -Pn --script smtp-enum-users,smtp-commands -p 25 $TARGET
 ```
 
 ---
