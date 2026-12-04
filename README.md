@@ -206,10 +206,10 @@ phantom-htb/
 ├── CLAUDE.md               ← Agent brain (read this first in Claude Code)
 ├── README.md               ← This file
 ├── skills/
-│   ├── recon.skill         ← Phase 1 instructions
-│   ├── enum.skill          ← Phase 2 per-service enumeration
-│   ├── exploit.skill       ← Phase 3 instructions  
-│   └── report.skill        ← Report generation
+│   ├── recon.md            ← Phase 1 instructions
+│   ├── enum.md             ← Phase 2 per-service enumeration
+│   ├── exploit.md          ← Phase 3 instructions  
+│   └── report.md           ← Report generation
 ├── wiki/
 │   ├── index.md            ← Master catalog (LLM-maintained)
 │   ├── log.md              ← Audit trail

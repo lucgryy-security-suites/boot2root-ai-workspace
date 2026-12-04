@@ -191,11 +191,11 @@ Good: "Run nmap. Enumerate target."
 ```
 CLAUDE.md           ← this file (agent schema/program)
 skills/             ← Claude Code skill files
-  recon.skill
-  enum.skill  
-  exploit.skill
-  privesc.skill
-  report.skill
+  recon.md
+  enum.md
+  exploit.md
+  privesc.md
+  report.md
 wiki/               ← persistent knowledge base (LLM writes, human reads)
   index.md          ← master catalog
   log.md            ← append-only audit log
