@@ -73,7 +73,7 @@ LOOP:
   - `sudo` on every scan. Root = SYN scan. No root → slower, noisier connect scan.
   - `--min-rate` 3000–5000. Higher drops packets over VPN → missed ports. Result thin → re-run at 2000.
 - UDP scan (if needed): `sudo nmap -sU --top-ports 100 -Pn TARGET`
-- Web: `gobuster dir -u http://TARGET -w /usr/share/wordlists/dirb/common.txt`
+- Web: `dirsearch -u http://TARGET -o raw/${SESSION}_dirsearch.txt --format plain`
 - Record all open ports in `wiki/targets/TARGET.md`
 
 ### Phase 2: Enumeration

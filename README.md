@@ -29,7 +29,7 @@ Inspired by three projects:
 ### Three-Layer Architecture (LLM Wiki pattern)
 
 ```
-raw/                    ← Immutable tool outputs (nmap, gobuster, etc.)
+raw/                    ← Immutable tool outputs (nmap, dirsearch, etc.)
 wiki/                   ← LLM-maintained knowledge base (you read this)
   index.md              ← Master catalog
   log.md                ← Append-only audit trail
@@ -121,7 +121,7 @@ python3 tools/state.py phase EXPLOIT
 
 # Log a finding
 python3 tools/state.py port 80 tcp http "Apache 2.4.38"
-python3 tools/state.py cred ssh admin password123 "gobuster found /admin"
+python3 tools/state.py cred ssh admin password123 "dirsearch found /admin"
 python3 tools/state.py flag user "abc123def456..."
 
 # THM: record a task answer (flags/answers are not just user/root)
@@ -170,14 +170,14 @@ Caveman mode ON by default. Responses like:
 
 ```
 Ports: 22,80,443
-HTTP: Apache 2.4.38. Running gobuster.
+HTTP: Apache 2.4.38. Running dirsearch.
 SSH: OpenSSH 8.2. No known RCE. Low priority.
 Next: web enum, check /robots.txt, /admin
 ```
 
 Not:
 ```
-"I would recommend that we consider running gobuster against the web 
+"I would recommend that we consider running dirsearch against the web 
 server on port 80 to enumerate any hidden directories that might be 
 present on the target system..."
 ```
@@ -207,6 +207,7 @@ phantom-htb/
 ├── README.md               ← This file
 ├── skills/
 │   ├── recon.skill         ← Phase 1 instructions
+│   ├── enum.skill          ← Phase 2 per-service enumeration
 │   ├── exploit.skill       ← Phase 3 instructions  
 │   └── report.skill        ← Report generation
 ├── wiki/
@@ -220,6 +221,7 @@ phantom-htb/
 │   │   └── TEMPLATE.md     ← Copy for each session
 │   └── techniques/
 │       ├── port-scanning.md
+│       ├── web-enum.md
 │       └── privesc-linux.md
 ├── state/
 │   └── session.json        ← Runtime state

@@ -166,6 +166,6 @@ echo "Quick start commands:"
 echo "  ./tools/scan.sh $TARGET   # two-stage nmap: -p- sweep, then -sV -sC on open ports"
 if [ -n "$HOSTNAME_ENTRY" ]; then
     echo "  # THM: also enumerate the hostname (vhost routing):"
-    echo "  gobuster dir -u http://$HOSTNAME_ENTRY -w /usr/share/wordlists/dirb/common.txt"
+    echo "  dirsearch -u http://$HOSTNAME_ENTRY -o raw/dirsearch_host.txt --format plain"
 fi
 echo "  export TARGET=$TARGET SESSION=$SESSION_ID PLATFORM=$PLATFORM"

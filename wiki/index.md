@@ -42,7 +42,7 @@
 | Page | Technique | Category | Tags |
 |------|-----------|----------|------|
 | [Port Scanning](techniques/port-scanning.md) | Nmap methodology | Recon | nmap,ports |
-| [Web Enum](techniques/web-enum.md) | Directory/vhost bruteforce | Enum | gobuster,ffuf |
+| [Web Enum](techniques/web-enum.md) | Directory/vhost bruteforce | Enum | dirsearch,ffuf |
 | [Privesc Linux](techniques/privesc-linux.md) | Linux privilege escalation | PrivEsc | sudo,suid,cron |
 
 ---
