@@ -127,7 +127,19 @@ python3 tools/state.py flag user "abc123def456..."
 # THM: record a task answer (flags/answers are not just user/root)
 python3 tools/state.py answer 3 "What is the flag?" "THM{...}" web
 python3 tools/state.py flag web "THM{...}"
+
+# Observation checkpoint (the agent writes one every 10 min; a hook reminds it)
+python3 tools/state.py checkpoint "<what I did>" "<what I found>" "<what it means>" "<next>"
+python3 tools/state.py checkpoint-due      # is one due?
 ```
+
+### Observation Checkpoints
+
+Every 10 minutes of testing, the agent writes a plain-English note: what it did, what it found,
+what that means, and what it will do next. A Claude Code hook (`.claude/settings.json`) reminds
+it when one is due. Read them top to bottom in the session page,
+`wiki/sessions/<session>.md` → **Observation Checkpoints**, for a timeline of the session.
+Change the interval with `PHANTOM_CHECKPOINT_MIN` (default 10).
 
 ---
 
@@ -203,6 +215,7 @@ EOF
 
 ```
 phantom-htb/
+├── .claude/settings.json   ← Claude Code hooks (checkpoint reminder)
 ├── CLAUDE.md               ← Agent brain (read this first in Claude Code)
 ├── README.md               ← This file
 ├── skills/
@@ -229,6 +242,7 @@ phantom-htb/
 ├── tools/
 │   ├── setup.sh            ← Initialize session
 │   ├── scan.sh             ← Two-stage nmap (-p- sweep → -sV -sC on open ports)
+│   ├── checkpoint_hook.py  ← Reminds the agent to write a checkpoint every 10 min
 │   └── state.py            ← State manager CLI
 └── raw/                    ← Tool outputs go here
 ```

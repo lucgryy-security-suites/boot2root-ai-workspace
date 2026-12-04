@@ -14,6 +14,9 @@
   "phase": "IDLE",
   "phases_completed": [],
   "iteration": 0,
+  "session_started": null,
+  "last_checkpoint": null,
+  "checkpoint_count": 0,
   "findings": {
     "open_ports": [],
     "services": {},

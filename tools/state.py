@@ -6,12 +6,23 @@ Used by the agent to track progress between iterations
 """
 
 import json
+import os
 import sys
 import datetime
 from pathlib import Path
 
-STATE_FILE = Path(__file__).parent.parent / "state" / "session.json"
-LOG_FILE = Path(__file__).parent.parent / "wiki" / "log.md"
+ROOT = Path(__file__).parent.parent
+STATE_FILE = ROOT / "state" / "session.json"
+LOG_FILE = ROOT / "wiki" / "log.md"
+SESSIONS_DIR = ROOT / "wiki" / "sessions"
+
+# Observation checkpoints: a plain-English note every N minutes of testing.
+try:
+    CHECKPOINT_MIN = int(os.environ.get("PHANTOM_CHECKPOINT_MIN", 10))
+except ValueError:
+    CHECKPOINT_MIN = 10
+CHECKPOINT_HEADING = "## Observation Checkpoints"
+INACTIVE_PHASES = ("IDLE", "COMPLETE")
 
 def load():
     with open(STATE_FILE) as f:
@@ -101,6 +112,61 @@ def increment():
     save(s)
     return s["iteration"]
 
+def _minutes_since(iso):
+    delta = datetime.datetime.now() - datetime.datetime.fromisoformat(iso)
+    return max(0, int(delta.total_seconds() // 60))
+
+def _fmt_elapsed(mins):
+    return f"{mins} min" if mins < 60 else f"{mins // 60} h {mins % 60} min"
+
+def checkpoint_due(s=None):
+    """Return (due, minutes_since, next_number, phase). Never writes."""
+    s = s if s is not None else load()
+    phase = s.get("phase") or "IDLE"
+    ref = s.get("last_checkpoint") or s.get("session_started")
+    if not s.get("session_id") or phase in INACTIVE_PHASES or not ref:
+        return False, None, None, phase
+    mins = _minutes_since(ref)
+    return mins >= CHECKPOINT_MIN, mins, s.get("checkpoint_count", 0) + 1, phase
+
+def _insert_checkpoint(page, entry):
+    """Put entry at the end of the Observation Checkpoints section (created if missing)."""
+    lines = page.read_text().splitlines(keepends=True)
+    start = next((i for i, l in enumerate(lines) if l.startswith(CHECKPOINT_HEADING)), None)
+    if start is None:
+        page.write_text("".join(lines).rstrip("\n") + f"\n\n{CHECKPOINT_HEADING}\n\n{entry}")
+        return
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    before = "".join(lines[:end]).rstrip("\n") + "\n\n" + entry
+    after = "".join(lines[end:])
+    page.write_text(before + ("\n" + after if after else ""))
+
+def checkpoint(did, found, meaning, next_step):
+    s = load()
+    now = datetime.datetime.now()
+    n = s.get("checkpoint_count", 0) + 1
+    phase = s.get("phase", "UNKNOWN")
+    started = s.get("session_started")
+    elapsed = f"{_fmt_elapsed(_minutes_since(started))} in, " if started else ""
+    entry = (
+        f"### {now:%Y-%m-%d %H:%M} — Checkpoint {n} ({elapsed}phase: {phase})\n\n"
+        f"**What I did:** {did}\n\n"
+        f"**What I found:** {found}\n\n"
+        f"**What it means:** {meaning}\n\n"
+        f"**Next:** {next_step}\n"
+    )
+    s["checkpoint_count"] = n
+    s["last_checkpoint"] = now.isoformat(timespec="seconds")
+    save(s)
+
+    page = SESSIONS_DIR / f"{s.get('session_id')}.md"
+    if s.get("session_id") and page.exists():
+        _insert_checkpoint(page, entry)
+        print(f"[+] Checkpoint {n} written to {page.relative_to(ROOT)}")
+    else:
+        print(f"[!] Session page not found ({page.relative_to(ROOT)}): checkpoint {n} logged only")
+    log(f"checkpoint {n}: {found}")
+
 def status():
     s = load()
     platform = s.get("platform") or "UNSET"
@@ -114,6 +180,9 @@ def status():
     print(f"Creds:   {len(s['findings']['credentials'])}")
     print(f"Vulns:   {len(s['findings']['vulnerabilities'])}")
     print(f"Answers: {len(s['findings'].get('task_answers', []))}")
+    due, mins, _, _ = checkpoint_due(s)
+    when = "" if mins is None else (" (due now)" if due else f" (next in {CHECKPOINT_MIN - mins} min)")
+    print(f"Checkpoints: {s.get('checkpoint_count', 0)}{when}")
     flags = s.get("flags", {})
     if flags:
         for k, v in flags.items():
@@ -149,6 +218,22 @@ if __name__ == "__main__":
     elif cmd == "iter":
         n = increment()
         print(f"[*] Iteration: {n}")
+    elif cmd == "checkpoint":
+        if len(sys.argv) < 6:
+            print('Usage: state.py checkpoint "<what I did>" "<what I found>" "<what it means>" "<next>"')
+            sys.exit(1)
+        checkpoint(*sys.argv[2:6])
+    elif cmd == "checkpoint-due":
+        s = load()
+        due, mins, n, phase = checkpoint_due(s)
+        if not s.get("session_id") or phase in INACTIVE_PHASES:
+            print("[i] No active session: checkpoints are off")
+        elif mins is None:
+            print("[i] No start time recorded (session predates checkpoints). Write one checkpoint to start the clock.")
+        elif due:
+            print(f"[!] Checkpoint {n} due: {mins} min since last note (phase {phase})")
+        else:
+            print(f"[*] Not due: {mins} min since last note (every {CHECKPOINT_MIN} min)")
     else:
         print(f"Unknown command: {cmd}")
-        print("Commands: status, platform, phase, flag, answer, port, cred, vuln, log, iter")
+        print("Commands: status, platform, phase, flag, answer, port, cred, vuln, log, iter, checkpoint, checkpoint-due")

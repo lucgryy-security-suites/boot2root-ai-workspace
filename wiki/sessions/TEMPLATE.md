@@ -47,3 +47,8 @@ _Pending next iteration_
 ## Blockers / Dead Ends
 
 - _None yet_
+
+## Observation Checkpoints (every 10 min)
+
+> Plain-English notes written every 10 minutes; read top to bottom for the session timeline.
+> Added by `python3 tools/state.py checkpoint "<what I did>" "<what I found>" "<what it means>" "<next>"`.
