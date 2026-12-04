@@ -209,6 +209,7 @@ phantom-htb/
 │   ├── recon.md            ← Phase 1 instructions
 │   ├── enum.md             ← Phase 2 per-service enumeration
 │   ├── exploit.md          ← Phase 3 instructions  
+│   ├── privesc.md          ← Phase 5 privilege escalation
 │   └── report.md           ← Report generation
 ├── wiki/
 │   ├── index.md            ← Master catalog (LLM-maintained)
