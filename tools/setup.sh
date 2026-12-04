@@ -141,6 +141,10 @@ state['target']['ip'] = '$TARGET'
 state['target']['hostname'] = '$MACHINE_NAME'
 state['phase'] = 'RECON'
 state['iteration'] = 1
+_now = datetime.datetime.now().isoformat(timespec='seconds')
+state['session_started'] = _now
+state['last_checkpoint'] = _now
+state['checkpoint_count'] = 0
 _host = '$HOSTNAME_ENTRY'
 if _host:
     state.setdefault('hostname_entries', [])
@@ -161,6 +165,7 @@ echo ""
 echo "=== Ready to Hunt ==="
 echo "Platform: $PLATFORM${HOSTNAME_ENTRY:+ | Host: $HOSTNAME_ENTRY}"
 echo "Run in Claude Code: 'Look at CLAUDE.md and start Phase 1 recon on $TARGET'"
+echo "Observation checkpoints: every 10 min, written to wiki/sessions/${SESSION_ID}.md"
 echo ""
 echo "Quick start commands:"
 echo "  ./tools/scan.sh $TARGET   # two-stage nmap: -p- sweep, then -sV -sC on open ports"

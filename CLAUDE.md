@@ -38,7 +38,30 @@ LOOP:
   4. EXECUTE   → Run tool. Capture raw output.
   5. REFINE    → If null/error: update wiki, loop back to OBSERVE.
                  If hit: document in wiki, escalate to next phase.
+
+EVERY 10 MIN: write an observation checkpoint (below). A hook reminds you.
 ```
+
+---
+
+## Observation Checkpoints (every 10 min)
+
+Every 10 minutes of testing, stop and write a note a person can read. A hook
+(`.claude/settings.json` → `tools/checkpoint_hook.py`) puts a reminder in your context when
+one is due. When reminded, write the checkpoint before your next command:
+
+```bash
+python3 tools/state.py checkpoint "<what I did>" "<what I found>" "<what it means>" "<next>"
+```
+
+- Lands at the end of `## Observation Checkpoints` in `wiki/sessions/SESSION_ID.md`, plus a
+  line in `wiki/log.md`.
+- **Written for humans:** full sentences, no caveman shorthand, abbreviations spelled out.
+- **What I found:** facts from tool output only. Name the `raw/` files as evidence.
+- **What it means:** must follow from the findings. No guesses presented as facts.
+- Nothing new? Say so, and say what was ruled out. A dead end is still an observation.
+- Check by hand: `python3 tools/state.py checkpoint-due`. Interval: `PHANTOM_CHECKPOINT_MIN`
+  (default 10).
 
 ---
 
@@ -170,6 +193,7 @@ When querying:
 Drop: articles (a/an/the), pleasantries, hedging phrases.
 Keep: technical terms exact, code blocks normal, error messages verbatim.
 Default: caveman ON. Toggle with `/caveman off`.
+Exception: observation checkpoints are never compressed. They are written for human readers.
 
 Bad: "I would recommend that you consider running nmap to enumerate the target."
 Good: "Run nmap. Enumerate target."
@@ -209,6 +233,9 @@ state/              ← agent runtime state
 tools/              ← helper scripts
   setup.sh          ← VPN + environment check
   scan.sh           ← two-stage nmap wrapper (-p- sweep → -sV -sC on open ports)
+  state.py          ← state CLI (ports, creds, phase, checkpoints)
+  checkpoint_hook.py ← hook: reminds agent to write a checkpoint every 10 min
   enum.sh           ← enumeration dispatcher
 raw/                ← immutable tool outputs (never modified)
+.claude/settings.json ← Claude Code hooks (checkpoint reminder)
 ```
